@@ -1,0 +1,11 @@
+{
+  "adminRegistry": "0xe39a3a5A12f788767064B993C00F364cC82a8Cf8",
+  "crewNFT": "0xF1269cd36fFD7605d971B09c7BcfFBf6F00640C3",
+  "paymentSplitterFactory": "0x7328bF56760b748AD59F946044Bf77AfDa7E0fdA",
+  "fractionFactory": "0x4434E73Ed2D3d582F782Dc375bFE68C7978FC5CA",
+  "remixLinker": "0x6AEEF4a413C61707AAFce352CB269A4a1945a1fa",
+  "network": "aenaid",
+  "chainId": 1315,
+  "deployer": "0xae0e8E407B3502FF3c51869d20E0Bbb70F2d861B",
+  "timestamp": "2025-12-11T11:09:39.388Z"
+}
