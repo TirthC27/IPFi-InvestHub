@@ -1,0 +1,78 @@
+{
+  "network": "story-aenaid",
+  "chainId": 1315,
+  "timestamp": "2025-12-12T07:12:22.607Z",
+  "deployer": "0xae0e8E407B3502FF3c51869d20E0Bbb70F2d861B",
+  "contracts": {
+    "AssetRegistry": "0x4152393dFcfBA93F92f9a1715545aB936ABC37F2",
+    "KYCVerifier": "0x37753e4787551578960b5Eda48d3eb1A63042da9"
+  },
+  "transactions": [
+    {
+      "action": "Create Asset 1 (Film)",
+      "txHash": "0xe13472451d4123fe0f6f110af2a81440818de0dfbad9b050526ce0c6f268baba",
+      "blockNumber": 12132627,
+      "gasUsed": "318055",
+      "details": {
+        "assetId": "0xf9a99a936f0d590186d89e29031d3c20bad560ab229dfe1ae6f309c2bff46a98",
+        "slug": "demo-film-mj2j4s42"
+      }
+    },
+    {
+      "action": "Create Asset 2 (Music)",
+      "txHash": "0x48d6c3f9aba331767adb39b0cbceb2f479bc8fc51c616aef629a06e6628412e9",
+      "blockNumber": 12132629,
+      "gasUsed": "318091",
+      "details": {
+        "assetId": "0x7611dc80e0ecd63a89d951deb54abd65f2e08c61a5ce54f41972177198a5f09a",
+        "slug": "demo-music-mj2j4s42"
+      }
+    },
+    {
+      "action": "Open Investment 1 (Film)",
+      "txHash": "0x2bb3dd1a6f8ff89f115c6ca460f6ba4fb2341427538fb46e2dc505ef61ee6fda",
+      "blockNumber": 12132632,
+      "gasUsed": "2201507"
+    },
+    {
+      "action": "Open Investment 2 (Music)",
+      "txHash": "0x05d4b24b0de5d0ccccd0965b4177ec223911ae6db1dc23a860af6a047c7546e2",
+      "blockNumber": 12132634,
+      "gasUsed": "2201519"
+    },
+    {
+      "action": "Invest in Film (0.5 IP)",
+      "txHash": "0x53dd7df12d9cf101e6236a1e828fab60189dd0b16a381dc873da1ab84268f11d",
+      "blockNumber": 12132636,
+      "gasUsed": "220979",
+      "details": {
+        "campaign": "0xe89E6eA15d0211E58ba611a161965690d7a74ba2"
+      }
+    },
+    {
+      "action": "Invest in Music (0.1 IP)",
+      "txHash": "0xda75b3d909fe03d2412fd34e4488257bb64842d6f91396702c9232c787425209",
+      "blockNumber": 12132638,
+      "gasUsed": "220979",
+      "details": {
+        "campaign": "0x1586FBE1eE1C3FC4aABda9F34f9661ab690b8363"
+      }
+    }
+  ],
+  "assets": [
+    {
+      "assetId": "0xf9a99a936f0d590186d89e29031d3c20bad560ab229dfe1ae6f309c2bff46a98",
+      "slug": "demo-film-mj2j4s42",
+      "metadataCID": "QmDemo1MetadataCIDForFilmAsset123456789",
+      "tokenAddress": "0x69C4a49fA6A73BEC74065979b4bae85EEeA68713",
+      "campaignAddress": "0xe89E6eA15d0211E58ba611a161965690d7a74ba2"
+    },
+    {
+      "assetId": "0x7611dc80e0ecd63a89d951deb54abd65f2e08c61a5ce54f41972177198a5f09a",
+      "slug": "demo-music-mj2j4s42",
+      "metadataCID": "QmDemo2MetadataCIDForMusicAsset987654321",
+      "tokenAddress": "0x6985a0CF2D95d86E622Cff42544814E213B6c357",
+      "campaignAddress": "0x1586FBE1eE1C3FC4aABda9F34f9661ab690b8363"
+    }
+  ]
+}
