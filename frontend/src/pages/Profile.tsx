@@ -9,7 +9,6 @@ import {
   Copy,
   ExternalLink,
   Check,
-  Loader2,
 } from 'lucide-react';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
 import MainLayout from '../components/layout/MainLayout';
@@ -76,8 +75,8 @@ export default function ProfilePage() {
   if (!isConnected) {
     return (
       <MainLayout>
-        <div className="glass-card rounded-2xl p-12 text-center max-w-md mx-auto">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-neon-purple to-neon-cyan flex items-center justify-center mx-auto mb-6">
+        <div className="rounded-2xl p-12 text-center max-w-md mx-auto bg-white/5 border border-white/10">
+          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-[#f59e0b] to-[#d97706] flex items-center justify-center mx-auto mb-6">
             <User className="w-10 h-10 text-white" />
           </div>
           <h2 className="text-2xl font-bold text-white mb-4">Connect Wallet</h2>
@@ -98,25 +97,25 @@ export default function ProfilePage() {
 
   return (
     <MainLayout>
-      <div className="space-y-6">
+      <div className="max-w-7xl mx-auto px-8 py-6 space-y-8">
         {/* Profile Header */}
-        <div className="glass-card rounded-2xl p-6 relative overflow-hidden">
+        <div className="rounded-2xl p-8 relative overflow-hidden bg-white/5 border border-white/10">
           {/* Background gradient */}
-          <div className="absolute inset-0 bg-gradient-to-br from-neon-purple/10 to-neon-cyan/10" />
-          <div className="absolute -top-24 -right-24 w-48 h-48 bg-neon-purple/20 rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-gradient-to-br from-[#f59e0b]/10 to-[#d97706]/10" />
+          <div className="absolute -top-24 -right-24 w-48 h-48 bg-[#f59e0b]/20 rounded-full blur-3xl" />
           
           <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-6">
             {/* Avatar */}
-            <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-neon-purple to-neon-cyan flex items-center justify-center text-3xl font-bold text-white shadow-neon-purple">
+            <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-[#f59e0b] to-[#d97706] flex items-center justify-center text-3xl font-bold text-white shadow-xl shadow-[#f59e0b]/20">
               {address?.slice(2, 4).toUpperCase()}
             </div>
 
             {/* Info */}
             <div className="flex-1 text-center md:text-left">
-              <h1 className="text-2xl font-bold text-white mb-2">
+              <h1 className="text-3xl font-bold text-white mb-2">
                 {shortenAddress(address || '')}
               </h1>
-              <div className="flex items-center justify-center md:justify-start gap-2 mb-4">
+              <div className="flex items-center justify-center md:justify-start gap-2 mb-6">
                 <span className="text-gray-400 text-sm font-mono truncate max-w-[300px]">
                   {address}
                 </span>
@@ -135,7 +134,7 @@ export default function ProfilePage() {
                   href={`https://aeneid.storyscan.xyz/address/${address}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-gray-400 hover:text-neon-cyan transition-colors"
+                  className="text-gray-400 hover:text-[#f59e0b] transition-colors"
                   title="View on explorer"
                 >
                   <ExternalLink className="w-4 h-4" />
@@ -143,24 +142,24 @@ export default function ProfilePage() {
               </div>
 
               {/* Stats Cards */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="p-3 bg-white/5 rounded-xl text-center">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div className="p-4 bg-black/30 rounded-xl text-center border border-white/5">
                   <p className="text-2xl font-bold text-white">{stats?.totalCreated || 0}</p>
-                  <p className="text-xs text-gray-400">Created</p>
+                  <p className="text-xs text-gray-400 mt-1">Created</p>
                 </div>
-                <div className="p-3 bg-white/5 rounded-xl text-center">
+                <div className="p-4 bg-black/30 rounded-xl text-center border border-white/5">
                   <p className="text-2xl font-bold text-white">{stats?.totalInvested || 0}</p>
-                  <p className="text-xs text-gray-400">Invested In</p>
+                  <p className="text-xs text-gray-400 mt-1">Invested In</p>
                 </div>
-                <div className="p-3 bg-white/5 rounded-xl text-center">
+                <div className="p-4 bg-black/30 rounded-xl text-center border border-white/5">
                   <p className="text-2xl font-bold text-white">{stats?.totalRemixes || 0}</p>
-                  <p className="text-xs text-gray-400">Remixes</p>
+                  <p className="text-xs text-gray-400 mt-1">Remixes</p>
                 </div>
-                <div className="p-3 bg-white/5 rounded-xl text-center">
-                  <p className="text-2xl font-bold text-neon-cyan">
+                <div className="p-4 bg-black/30 rounded-xl text-center border border-white/5">
+                  <p className="text-2xl font-bold text-[#f59e0b]">
                     {formatEth(stats?.totalEarnings || '0')}
                   </p>
-                  <p className="text-xs text-gray-400">IP Earned</p>
+                  <p className="text-xs text-gray-400 mt-1">IP Earned</p>
                 </div>
               </div>
             </div>
@@ -173,16 +172,16 @@ export default function ProfilePage() {
             <button
               key={tab.value}
               onClick={() => setActiveTab(tab.value)}
-              className={`flex items-center space-x-2 px-4 py-3 font-medium transition-all duration-200 border-b-2 -mb-px ${
+              className={`flex items-center space-x-2 px-6 py-4 font-semibold transition-all duration-200 border-b-2 -mb-px ${
                 activeTab === tab.value
-                  ? 'text-white border-neon-purple'
+                  ? 'text-white border-[#f59e0b]'
                   : 'text-gray-400 border-transparent hover:text-white hover:border-white/20'
               }`}
             >
-              <tab.icon className="w-4 h-4" />
+              <tab.icon className="w-5 h-5" />
               <span>{tab.label}</span>
               {activeTab === tab.value && stats && (
-                <span className="ml-1 px-2 py-0.5 bg-neon-purple/20 rounded-full text-xs text-neon-purple">
+                <span className="ml-1 px-2 py-1 bg-[#f59e0b]/20 rounded-full text-xs text-[#f59e0b] font-medium">
                   {tab.value === 'created' && stats.totalCreated}
                   {tab.value === 'invested' && stats.totalInvested}
                   {tab.value === 'remixes' && stats.totalRemixes}
@@ -195,7 +194,7 @@ export default function ProfilePage() {
         {/* Content */}
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 text-neon-purple animate-spin" />
+            <div className="w-12 h-12 border-4 border-[#f59e0b] border-t-transparent rounded-full animate-spin"></div>
           </div>
         ) : posts.length > 0 ? (
           <PostGrid posts={posts} loading={false} />

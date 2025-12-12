@@ -10,11 +10,13 @@ import {
   CheckCircle,
   Loader2,
   X,
-  Plus
+  Plus,
+  Wallet
 } from 'lucide-react';
 import MainLayout from '../components/layout/MainLayout';
 import { api, TeamMember, UploadResponse } from '../utils/api';
 import { ConnectButton } from '@rainbow-me/rainbowkit';
+import { addFractionTokenToWallet, formatFractionSymbol } from '../utils/walletToken';
 
 interface FormData {
   title: string;
@@ -24,6 +26,11 @@ interface FormData {
   teamMembers: TeamMember[];
   investmentEnabled: boolean;
   allowRemix: boolean;
+  // Investment fields
+  assetName: string;
+  fractionBpsToSell: number;
+  fundingGoalIP: string;
+  pricePerTokenIP: string;
 }
 
 type Step = 'upload' | 'details' | 'team' | 'confirm' | 'minting';
@@ -42,12 +49,22 @@ export default function UploadPage() {
     teamMembers: [],
     investmentEnabled: false,
     allowRemix: true,
+    // Investment defaults
+    assetName: '',
+    fractionBpsToSell: 2000, // 20%
+    fundingGoalIP: '1',
+    pricePerTokenIP: '0.000001', // 0.000001 IP per token
   });
   const [tagInput, setTagInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploadResult, setUploadResult] = useState<UploadResponse | null>(null);
-  const [mintResult, setMintResult] = useState<{ tokenId: string; txHash: string } | null>(null);
+  const [mintResult, setMintResult] = useState<{ 
+    tokenId: string; 
+    txHash: string;
+    fractionToken?: string | null;
+  } | null>(null);
+  const [addingToWallet, setAddingToWallet] = useState(false);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -159,6 +176,7 @@ export default function UploadPage() {
         contentType: formData.file?.type || 'general',
         teamMembers: allMembers.map(m => ({
           wallet: m.wallet,
+          sharePercent: m.sharePercent,
           shareBps: m.sharePercent * 100,
           name: '',
         })),
@@ -449,6 +467,114 @@ export default function UploadPage() {
                 </p>
               )}
 
+              {/* Investment Options */}
+              <div className="border-t border-white/10 pt-6 mt-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <h3 className="text-lg font-medium text-white flex items-center">
+                      <Sparkles className="w-5 h-5 mr-2 text-neon-cyan" />
+                      Enable Investment
+                    </h3>
+                    <p className="text-gray-400 text-sm">
+                      Allow others to invest in your IP asset
+                    </p>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.investmentEnabled}
+                      onChange={(e) => setFormData({ ...formData, investmentEnabled: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-white/10 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-neon-purple peer-checked:to-neon-cyan"></div>
+                  </label>
+                </div>
+
+                {formData.investmentEnabled && (
+                  <div className="space-y-4 p-4 bg-white/5 rounded-xl">
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">
+                        Unique Asset Name *
+                      </label>
+                      <input
+                        type="text"
+                        value={formData.assetName}
+                        onChange={(e) => setFormData({ ...formData, assetName: e.target.value })}
+                        className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-neon-purple/50"
+                        placeholder="e.g., MyUniqueMovie2025"
+                      />
+                      <p className="text-xs text-gray-500 mt-1">
+                        Must be globally unique. Used for token naming.
+                      </p>
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-300 mb-2">
+                        Fraction to Sell: {formData.fractionBpsToSell / 100}%
+                      </label>
+                      <input
+                        type="range"
+                        min="100"
+                        max="5000"
+                        step="100"
+                        value={formData.fractionBpsToSell}
+                        onChange={(e) => setFormData({ ...formData, fractionBpsToSell: parseInt(e.target.value) })}
+                        className="w-full"
+                      />
+                      <div className="flex justify-between text-xs text-gray-500">
+                        <span>1%</span>
+                        <span>50%</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
+                          Funding Goal (IP)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          min="0.01"
+                          value={formData.fundingGoalIP}
+                          onChange={(e) => setFormData({ ...formData, fundingGoalIP: e.target.value })}
+                          className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-neon-purple/50"
+                          placeholder="1.0"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-300 mb-2">
+                          Price per Token (IP)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.000001"
+                          min="0.000001"
+                          value={formData.pricePerTokenIP}
+                          onChange={(e) => setFormData({ ...formData, pricePerTokenIP: e.target.value })}
+                          className="w-full px-4 py-2 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:outline-none focus:border-neon-purple/50"
+                          placeholder="0.000001"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="p-3 bg-neon-purple/10 border border-neon-purple/30 rounded-xl">
+                      <p className="text-sm text-gray-300">
+                        <span className="text-neon-cyan font-medium">Total Supply:</span> 1,000,000 tokens
+                      </p>
+                      <p className="text-sm text-gray-300">
+                        <span className="text-neon-cyan font-medium">Tokens for Sale:</span>{' '}
+                        {((formData.fractionBpsToSell / 10000) * 1000000).toLocaleString()} tokens
+                      </p>
+                      <p className="text-sm text-gray-300">
+                        <span className="text-neon-cyan font-medium">Est. Raise:</span>{' '}
+                        {(parseFloat(formData.pricePerTokenIP || '0') * ((formData.fractionBpsToSell / 10000) * 1000000)).toFixed(4)} IP
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+
               <div className="flex justify-end space-x-4">
                 <button
                   onClick={() => setStep('details')}
@@ -568,6 +694,48 @@ export default function UploadPage() {
                     {mintResult.txHash.slice(0, 10)}...
                   </a>
                 </div>
+                {mintResult.fractionToken && (
+                  <div className="flex justify-between items-center p-3 bg-white/5 rounded-xl">
+                    <span className="text-gray-400">Fraction Token</span>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`https://aeneid.storyscan.xyz/address/${mintResult.fractionToken}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-neon-cyan hover:underline font-mono text-sm truncate max-w-[120px]"
+                      >
+                        {mintResult.fractionToken.slice(0, 8)}...
+                      </a>
+                      <button
+                        onClick={async () => {
+                          if (mintResult.fractionToken) {
+                            setAddingToWallet(true);
+                            try {
+                              await addFractionTokenToWallet(
+                                mintResult.fractionToken,
+                                formatFractionSymbol(mintResult.tokenId),
+                                `${formData.title} Fractions`
+                              );
+                            } catch (err) {
+                              console.error('Failed to add token to wallet:', err);
+                            } finally {
+                              setAddingToWallet(false);
+                            }
+                          }
+                        }}
+                        disabled={addingToWallet}
+                        className="px-3 py-1 bg-neon-purple/20 hover:bg-neon-purple/30 text-neon-purple text-xs font-medium rounded-lg transition-colors flex items-center gap-1"
+                      >
+                        {addingToWallet ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Wallet className="w-3 h-3" />
+                        )}
+                        Add to Wallet
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-center space-x-4">
