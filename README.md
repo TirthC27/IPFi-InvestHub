@@ -149,17 +149,121 @@ Revenue distribution system:
 - Remix royalty payments
 - Investor dividend distribution
 
-### FractionToken & Factory
-ERC-20 fractional ownership tokens:
-- Investment tracking
-- Proportional dividend distribution
-- Transfer restrictions (optional)
+### FractionToken & Factory (Investment System)
+ERC-20 fractional ownership tokens with full investment lifecycle:
+
+**FractionToken (ERC-20 + EIP-2612)**
+- **Total Supply**: 1,000,000 tokens per asset (fixed)
+- **Features**: Permit signatures for gasless approvals
+- **Events**: `RevenueReceived`, `ClaimReleased` for dividend tracking
+- **Dividend Distribution**: Proportional to token holdings
+
+**FractionSale**
+- Handles primary token sales in native Aenaid tokens (IP)
+- Tracks investors, amounts purchased, and funds raised
+- Configurable price per token and funding goal
+- Events: `FractionsPurchased` with full purchase details
+
+**FractionFactory**
+- Deploys both FractionToken and FractionSale per asset
+- Enforces unique asset names (prevents duplicates)
+- Events: `FractionCreated`, `FractionSaleCreated`
 
 ### RemixLinker
 Parent-child relationship management:
 - Tracks remix chains
 - Routes revenue to parent assets
 - Manages remix fees
+
+## 💰 Investment System
+
+### Overview
+The investment system allows creators to tokenize their IP assets and sell fractional ownership to investors. Revenue generated from the asset is automatically distributed proportionally to all token holders.
+
+### Investment Flow
+
+1. **Creator Enables Investment**
+   - Toggle "Enable Investment" on upload page
+   - Set unique asset name (e.g., "MyFilm2025")
+   - Configure fraction to sell (1-100%)
+   - Set price per token in IP
+   - Define funding goal
+
+2. **Smart Contract Deployment**
+   - FractionFactory creates FractionToken (1M supply)
+   - FractionFactory creates FractionSale contract
+   - Creator receives full token supply
+   - Sale supply transferred to FractionSale contract
+
+3. **Investor Purchases**
+   - Investors call `buy()` on FractionSale
+   - Pay native IP tokens
+   - Receive ERC-20 fraction tokens
+   - Pinata fractions.json updated automatically
+
+4. **Revenue Distribution**
+   - Revenue sent to FractionToken contract
+   - Distributed proportionally to all holders
+   - Holders call `claimDividend()` to withdraw
+
+### API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/investments/create` | POST | Create investment (deploy contracts) |
+| `/api/investments/buy` | POST | Get transaction data for purchase |
+| `/api/investments/sale/:address` | GET | Get sale contract info |
+| `/api/investments/check-name/:name` | GET | Check if asset name is unique |
+| `/api/investments/post/:postId/fractions` | GET | Get fractions data for post |
+
+### Pinata Storage Structure
+
+```
+/ipfi-platform/
+├── users/
+│   └── <wallet_address>/
+│       └── posts/
+│           └── post_<id>/
+│               ├── metadata.json    # Post metadata
+│               └── fractions.json   # Investment data
+├── posts_index.json                 # Global post index
+├── users_index.json                 # Global user index
+└── latest_index_pointer.json        # Points to current index CID
+```
+
+**fractions.json Schema:**
+```json
+{
+  "assetTokenId": 1,
+  "assetName": "MyFilm2025",
+  "fractionTokenAddress": "0x...",
+  "fractionSaleAddress": "0x...",
+  "totalSupply": 1000000,
+  "fractionBpsToSell": 2000,
+  "pricePerTokenIP": "0.000001",
+  "fundingGoalIP": "1",
+  "createdAt": "2025-01-15T...",
+  "purchases": [
+    {
+      "buyer": "0x...",
+      "amountTokens": 5000,
+      "amountNativeWei": "5000000000000000",
+      "txHash": "0x...",
+      "timestamp": "2025-01-15T..."
+    }
+  ]
+}
+```
+
+### Events Tracked
+
+| Event | Contract | Description |
+|-------|----------|-------------|
+| `FractionCreated` | FractionFactory | New token deployed |
+| `FractionSaleCreated` | FractionFactory | New sale deployed |
+| `FractionsPurchased` | FractionSale | Investor bought tokens |
+| `RevenueReceived` | FractionToken | Revenue deposited |
+| `ClaimReleased` | FractionToken | Dividend claimed |
 
 ## 🎨 UI Theme
 
@@ -207,14 +311,31 @@ Get testnet tokens from the [Story Protocol Faucet](https://faucet.story.foundat
 ## 🧪 Testing
 
 ```bash
-# Smart contract tests
+# Smart contract tests (Hardhat)
 cd contracts && npm run test
 
-# Backend tests
+# Backend API tests (Jest)
 cd backend && npm run test
 
-# Frontend tests
-cd frontend && npm run test
+# Run all tests
+npm run test
+
+# Run audit script
+npm run audit
+```
+
+### Audit Script
+The audit script performs comprehensive checks:
+- ✅ Environment variables validation
+- ✅ Network configuration (chainId 1315)
+- ✅ Pinata index integrity
+- ✅ API endpoint health
+- ✅ Smart contract deployment verification
+- ✅ On-chain event scanning
+- ✅ Token supply verification (1,000,000)
+
+```bash
+npm run audit
 ```
 
 ## 📄 License

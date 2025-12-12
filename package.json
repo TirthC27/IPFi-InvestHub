@@ -14,9 +14,19 @@
     "contracts:deploy": "cd contracts && npx hardhat run scripts/deploy.ts --network aenaid",
     "backend:dev": "cd backend && npm run dev",
     "backend:build": "cd backend && npm run build",
+    "backend:test": "cd backend && npm run test",
     "frontend:dev": "cd frontend && npm run dev",
     "frontend:build": "cd frontend && npm run build",
+    "test": "npm run contracts:test && npm run backend:test",
+    "audit": "npx ts-node scripts/audit.ts",
     "install:all": "npm install && cd contracts && npm install && cd ../backend && npm install && cd ../frontend && npm install"
+  },
+  "devDependencies": {
+    "ts-node": "^10.9.2",
+    "typescript": "^5.3.3",
+    "axios": "^1.6.2",
+    "ethers": "^6.9.2",
+    "dotenv": "^16.3.1"
   },
   "author": "IPFi Team",
   "license": "MIT"
