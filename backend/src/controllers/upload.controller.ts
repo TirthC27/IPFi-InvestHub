@@ -157,16 +157,22 @@ export const getProfile = async (req: Request, res: Response): Promise<void> => 
     }
 
     // Search for profile in Pinata
-    const pins = await pinataService.listPins({
-      metadata: { wallet, type: 'user_profile' },
+    const pinsResult = await pinataService.listPins({
+      status: 'pinned',
+      metadata: {
+        keyvalues: {
+          type: { value: 'user_profile', op: 'eq' },
+          wallet: { value: wallet, op: 'eq' },
+        },
+      },
     });
 
-    if (pins.length === 0) {
+    if (pinsResult.rows.length === 0) {
       res.status(404).json({ error: 'Profile not found' });
       return;
     }
 
-    const latestPin = pins[0];
+    const latestPin = pinsResult.rows[0];
     const profile = await pinataService.getContent(latestPin.ipfs_pin_hash);
 
     res.json({
@@ -183,7 +189,8 @@ export const getProfile = async (req: Request, res: Response): Promise<void> => 
 export const getPostsIndex = async (req: Request, res: Response): Promise<void> => {
   try {
     // Get all content and metadata from Pinata
-    const allPins = await pinataService.listPins({});
+    const pinsResult = await pinataService.listPins({});
+    const allPins = pinsResult.rows || [];
     
     // Separate content files and metadata files
     const contentPins = allPins.filter((pin: any) => 
@@ -260,28 +267,106 @@ export const getUserStats = async (req: Request, res: Response): Promise<void> =
       return;
     }
 
-    // Get user's created content
-    const createdPins = await pinataService.listPins({
-      metadata: { creator: wallet },
-    });
+    const walletLower = wallet.toLowerCase();
 
-    // Get user's investments (simplified - would need proper tracking in production)
-    const investmentPins = await pinataService.listPins({
-      metadata: { investor: wallet },
+    // Get user's created content (posts)
+    const createdPinsResult = await pinataService.listPins({
+      status: 'pinned',
+      metadata: {
+        keyvalues: {
+          type: { value: 'post_metadata', op: 'eq' },
+        },
+      },
     });
+    
+    // Filter by creator
+    let createdCount = 0;
+    for (const pin of createdPinsResult.rows || []) {
+      try {
+        const meta = pin.metadata?.keyvalues || {};
+        if (meta.creator?.toLowerCase() === walletLower) {
+          createdCount++;
+        }
+      } catch {}
+    }
 
-    // Get user's remixes
-    const remixPins = await pinataService.listPins({
-      metadata: { creator: wallet, isRemix: 'true' },
+    // Get user's investments
+    const investmentPinsResult = await pinataService.listPins({
+      status: 'pinned',
+      metadata: {
+        keyvalues: {
+          type: { value: 'investment', op: 'eq' },
+          investor: { value: walletLower, op: 'eq' },
+        },
+      },
     });
+    const investmentCount = (investmentPinsResult.rows || []).length;
+
+    // Calculate total invested amount
+    let totalInvestedWei = BigInt(0);
+    for (const pin of investmentPinsResult.rows || []) {
+      try {
+        const data = await pinataService.getContent<any>(pin.ipfs_pin_hash);
+        if (data.amountWei) {
+          totalInvestedWei += BigInt(data.amountWei);
+        }
+      } catch {}
+    }
+
+    // Get user's remixes (content they created that has parents)
+    const remixPinsResult = await pinataService.listPins({
+      status: 'pinned',
+      metadata: {
+        keyvalues: {
+          type: { value: 'remix', op: 'eq' },
+        },
+      },
+    });
+    
+    let remixCount = 0;
+    for (const pin of remixPinsResult.rows || []) {
+      try {
+        const meta = pin.metadata?.keyvalues || {};
+        if (meta.creator?.toLowerCase() === walletLower) {
+          remixCount++;
+        }
+      } catch {}
+    }
+
+    // Get earnings from payout records
+    let totalEarningsWei = BigInt(0);
+    try {
+      const payoutPinsResult = await pinataService.listPins({
+        status: 'pinned',
+        metadata: {
+          keyvalues: {
+            type: { value: 'payout', op: 'eq' },
+            recipient: { value: walletLower, op: 'eq' },
+          },
+        },
+      });
+      
+      for (const pin of payoutPinsResult.rows || []) {
+        try {
+          const data = await pinataService.getContent<any>(pin.ipfs_pin_hash);
+          if (data.amountWei) {
+            totalEarningsWei += BigInt(data.amountWei);
+          }
+        } catch {}
+      }
+    } catch {}
+
+    // Format earnings to ETH/IP
+    const { ethers } = await import('ethers');
+    const totalEarnings = ethers.formatEther(totalEarningsWei);
 
     res.json({
       success: true,
       data: {
-        totalCreated: createdPins.length,
-        totalInvested: investmentPins.length,
-        totalRemixes: remixPins.length,
-        totalEarnings: '0', // Would need actual payout tracking
+        totalCreated: createdCount,
+        totalInvested: investmentCount,
+        totalRemixes: remixCount,
+        totalEarnings: totalEarnings,
       },
     });
   } catch (error) {

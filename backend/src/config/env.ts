@@ -30,6 +30,7 @@ export const config = {
     crewNFT: process.env.CREW_NFT_ADDRESS || '',
     paymentSplitterFactory: process.env.PAYMENT_SPLITTER_FACTORY_ADDRESS || '',
     fractionFactory: process.env.FRACTION_FACTORY_ADDRESS || '',
+    assetTokenFactory: process.env.ASSET_TOKEN_FACTORY_ADDRESS || '',
     remixLinker: process.env.REMIX_LINKER_ADDRESS || '',
   },
 

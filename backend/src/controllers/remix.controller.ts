@@ -174,11 +174,16 @@ export const suggestRemixShare = async (req: Request, res: Response): Promise<vo
 // Get remix graph
 export const getRemixGraph = async (req: Request, res: Response): Promise<void> => {
   try {
-    const pins = await pinataService.listPins({
-      metadata: { type: 'remix_graph' },
+    const pinsResult = await pinataService.listPins({
+      status: 'pinned',
+      metadata: {
+        keyvalues: {
+          type: { value: 'remix_graph', op: 'eq' },
+        },
+      },
     });
 
-    if (pins.length === 0) {
+    if (pinsResult.rows.length === 0) {
       res.json({
         success: true,
         data: {
@@ -190,7 +195,7 @@ export const getRemixGraph = async (req: Request, res: Response): Promise<void> 
       return;
     }
 
-    const graph = await pinataService.getContent(pins[0].ipfs_pin_hash);
+    const graph = await pinataService.getContent(pinsResult.rows[0].ipfs_pin_hash);
 
     res.json({
       success: true,
@@ -213,15 +218,18 @@ export const getUserRemixes = async (req: Request, res: Response): Promise<void>
     }
 
     // Get all remixes created by this wallet from Pinata
-    const pins = await pinataService.listPins({
-      metadata: { 
-        creator: wallet,
-        isRemix: 'true',
+    const pinsResult = await pinataService.listPins({
+      status: 'pinned',
+      metadata: {
+        keyvalues: {
+          type: { value: 'remix', op: 'eq' },
+          creator: { value: wallet, op: 'eq' },
+        },
       },
     });
 
     const remixes = await Promise.all(
-      pins.map(async (pin: any) => {
+      pinsResult.rows.map(async (pin: any) => {
         try {
           const metadata = await pinataService.getContent<{
             tokenId?: string;

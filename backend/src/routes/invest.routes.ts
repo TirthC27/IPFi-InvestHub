@@ -9,6 +9,9 @@ router.get('/:tokenId', investController.getInvestmentDetails);
 // Buy fraction tokens
 router.post('/buy', investController.buyTokens);
 
+// Record simple investment (direct IP transfer)
+router.post('/record', investController.recordInvestment);
+
 // Calculate expected returns
 router.post('/calculate-returns', investController.calculateReturns);
 

@@ -6,8 +6,10 @@ import uploadRoutes from './routes/upload.routes';
 import aiRoutes from './routes/ai.routes';
 import mintRoutes from './routes/mint.routes';
 import investRoutes from './routes/invest.routes';
+import investmentRoutes from './routes/investment.routes';
 import remixRoutes from './routes/remix.routes';
 import payoutRoutes from './routes/payout.routes';
+import assetRoutes, { userAssetRoutes } from './routes/asset.routes';
 
 const app = express();
 
@@ -30,8 +32,14 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/mint', mintRoutes);
 app.use('/api/invest', investRoutes);
+app.use('/api/investments', investmentRoutes);
 app.use('/api/remix', remixRoutes);
 app.use('/api/payout', payoutRoutes);
+app.use('/api/asset', assetRoutes);        // New asset token routes
+app.use('/api/user', userAssetRoutes);     // User investment routes
+
+// Also mount investment sub-routes at root level for spec compliance
+app.use('/api', investmentRoutes);
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

@@ -2,6 +2,18 @@ import { blockchainService, TeamMember } from './blockchain.service';
 import pinataService, { FractionData } from './pinata.service';
 import { ethers } from 'ethers';
 
+// Investment record type (stored in Pinata)
+export interface InvestmentRecord {
+  id: string;
+  tokenId: string;
+  postId: string;
+  investor: string;
+  amount: string;
+  amountWei: string;
+  txHash?: string;
+  timestamp: string;
+}
+
 // Investment details type
 export interface InvestmentDetails {
   tokenId: number;
@@ -153,6 +165,64 @@ class InvestService {
     };
   }
 
+  // Record a simple investment (direct IP transfer)
+  async recordInvestment(
+    tokenId: string | number,
+    buyer: string,
+    amount: string,
+    txHash?: string
+  ): Promise<{
+    recorded: boolean;
+    postId: string;
+    investor: string;
+    amount: string;
+    investmentCid?: string;
+  }> {
+    try {
+      // Find the post by tokenId and update its investment tracking
+      console.log(`[Investment] Recording: ${buyer} invested ${amount} IP in token ${tokenId}`);
+      
+      // Create investment record
+      const investmentRecord: InvestmentRecord = {
+        id: `inv_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+        tokenId: String(tokenId),
+        postId: String(tokenId),
+        investor: buyer,
+        amount: amount,
+        amountWei: ethers.parseEther(amount).toString(),
+        txHash,
+        timestamp: new Date().toISOString(),
+      };
+      
+      // Save investment record to Pinata
+      const result = await pinataService.uploadJson(
+        investmentRecord,
+        `investment_${investmentRecord.id}`,
+        {
+          type: 'investment',
+          tokenId: String(tokenId),
+          investor: buyer,
+        }
+      );
+      
+      return {
+        recorded: true,
+        postId: String(tokenId),
+        investor: buyer,
+        amount,
+        investmentCid: result.cid,
+      };
+    } catch (error) {
+      console.error('Failed to record investment:', error);
+      return {
+        recorded: false,
+        postId: String(tokenId),
+        investor: buyer,
+        amount,
+      };
+    }
+  }
+
   // Calculate expected returns for an investment
   async calculateExpectedReturns(
     tokenId: number,
@@ -197,14 +267,82 @@ class InvestService {
 
   // Get all investments for a wallet
   async getWalletInvestments(wallet: string): Promise<{
-    tokenId: number;
-    balance: string;
-    percentOwnership: number;
-    claimableDividend: string;
+    tokenId: string;
+    postId: string;
+    amount: string;
+    amountWei: string;
+    txHash?: string;
+    timestamp: string;
+    // Include post data if available
+    post?: any;
   }[]> {
-    // This would require indexing or event listening to track
-    // For now, return empty array - would be populated via event handlers
-    return [];
+    try {
+      // Get all investment pins for this wallet
+      const result = await pinataService.listPins({
+        status: 'pinned',
+        metadata: {
+          keyvalues: {
+            type: { value: 'investment', op: 'eq' },
+            investor: { value: wallet.toLowerCase(), op: 'eq' },
+          },
+        },
+      });
+      
+      const investments: any[] = [];
+      
+      for (const pin of result.rows) {
+        try {
+          const investmentData = await pinataService.getContent<InvestmentRecord>(pin.ipfs_pin_hash);
+          
+          // Try to get post data
+          let postData = null;
+          try {
+            const postsResult = await pinataService.listPins({
+              status: 'pinned',
+              metadata: {
+                keyvalues: {
+                  type: { value: 'post_metadata', op: 'eq' },
+                },
+              },
+            });
+            
+            for (const postPin of postsResult.rows) {
+              const post = await pinataService.getContent<any>(postPin.ipfs_pin_hash);
+              if (post.tokenId === investmentData.tokenId || post.id === investmentData.postId) {
+                postData = {
+                  ...post,
+                  fileCid: post.contentCID,
+                  metadataCid: postPin.ipfs_pin_hash,
+                };
+                break;
+              }
+            }
+          } catch (err) {
+            console.log('Could not fetch post data for investment:', err);
+          }
+          
+          investments.push({
+            tokenId: investmentData.tokenId,
+            postId: investmentData.postId,
+            amount: investmentData.amount,
+            amountWei: investmentData.amountWei,
+            txHash: investmentData.txHash,
+            timestamp: investmentData.timestamp,
+            post: postData,
+          });
+        } catch (err) {
+          console.error('Error fetching investment data:', err);
+        }
+      }
+      
+      // Sort by timestamp descending
+      investments.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+      
+      return investments;
+    } catch (error) {
+      console.error('Failed to get wallet investments:', error);
+      return [];
+    }
   }
 
   // Enable/disable sales for a fraction token

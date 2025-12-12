@@ -231,7 +231,8 @@ export const getTokensByOwner = async (req: Request, res: Response): Promise<voi
     }
 
     // Get all content uploaded by this wallet
-    const allPins = await pinataService.listPins({});
+    const pinsResult = await pinataService.listPins({});
+    const allPins = pinsResult.rows || [];
     
     const contentPins = allPins.filter((pin: any) => 
       pin.metadata?.keyvalues?.type === 'content' &&

@@ -118,9 +118,24 @@ export const getWalletInvestments = async (req: Request, res: Response): Promise
 
     const investments = await investService.getWalletInvestments(wallet);
 
+    // Transform to Post-like format for frontend
+    const posts = investments.map(inv => ({
+      id: inv.postId,
+      tokenId: inv.tokenId,
+      fileCid: inv.post?.contentCID || inv.post?.fileCid || '',
+      metadataCid: inv.post?.metadataCid || '',
+      title: inv.post?.title || `Asset #${inv.tokenId}`,
+      description: inv.post?.description || '',
+      owner: inv.post?.creator || '',
+      creator: inv.post?.creator || '',
+      totalInvested: inv.amount,
+      createdAt: inv.timestamp,
+      investmentTxHash: inv.txHash,
+    }));
+
     res.json({
       success: true,
-      data: investments,
+      data: posts,
     });
   } catch (error) {
     console.error('Get wallet investments error:', error);
@@ -167,6 +182,29 @@ export const createFractionToken = async (req: Request, res: Response): Promise<
   }
 };
 
+// Record simple investment (direct IP transfer already happened on-chain)
+export const recordInvestment = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { tokenId, buyer, amount, txHash } = req.body;
+
+    if (!tokenId || !buyer || !amount) {
+      res.status(400).json({ error: 'tokenId, buyer, and amount required' });
+      return;
+    }
+
+    // Record the investment
+    const result = await investService.recordInvestment(tokenId, buyer, amount, txHash);
+
+    res.json({
+      success: true,
+      ...result,
+    });
+  } catch (error: any) {
+    console.error('Record investment error:', error);
+    res.status(500).json({ error: error.message || 'Failed to record investment' });
+  }
+};
+
 export default {
   getInvestmentDetails,
   buyTokens,
@@ -174,4 +212,5 @@ export default {
   getInvestorInfo,
   getWalletInvestments,
   createFractionToken,
+  recordInvestment,
 };

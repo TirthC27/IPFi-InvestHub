@@ -388,20 +388,93 @@ class PinataService {
   // List pins with filters
   async listPins(filters?: {
     status?: 'pinned' | 'unpinned' | 'all';
-    metadata?: Record<string, string>;
-  }): Promise<any[]> {
-    const params: any = {};
-
-    if (filters?.status) {
-      params.status = filters.status;
-    }
+    metadata?: { keyvalues?: Record<string, { value: string; op: string }> };
+    pageLimit?: number;
+  }): Promise<{ rows: any[]; count: number }> {
+    const params: any = {
+      status: filters?.status || 'pinned',
+      pageLimit: filters?.pageLimit || 1000
+    };
 
     if (filters?.metadata) {
       params.metadata = JSON.stringify(filters.metadata);
     }
 
     const response = await pinataJwtApi.get('/data/pinList', { params });
-    return response.data.rows;
+    return {
+      rows: response.data.rows || [],
+      count: response.data.count || 0
+    };
+  }
+  
+  // Update JSON content (pin new and return new CID)
+  async updateJson(
+    newData: any,
+    name: string,
+    keyvalues?: Record<string, string>
+  ): Promise<{ cid: string; url: string }> {
+    // Simply pin the new JSON (immutable storage pattern)
+    return this.uploadJson(newData, name, keyvalues);
+  }
+  
+  // Save fractions.json for an asset
+  async saveFractionsJson(
+    postId: string,
+    fractions: {
+      fractionTokenAddress: string;
+      fractionSaleAddress: string;
+      totalSupply: number;
+      fractionBpsToSell: number;
+      pricePerTokenWei: string;
+      fundingGoalNativeWei: string;
+      totalRaisedNativeWei: string;
+      investors: { address: string; amountNativeWei: string; fractionsBought: number; txHash: string; timestamp: string }[];
+    }
+  ): Promise<{ cid: string }> {
+    const data = {
+      ...fractions,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    
+    const result = await this.uploadJson(data, `fractions_${postId}`, {
+      type: 'fractions',
+      postId
+    });
+    
+    return { cid: result.cid };
+  }
+  
+  // Update fractions.json with new investor
+  async addInvestorToFractions(
+    currentFractionsCid: string,
+    investor: { address: string; amountNativeWei: string; fractionsBought: number; txHash: string }
+  ): Promise<{ cid: string }> {
+    // Get current fractions data
+    const currentData = await this.getContent<any>(currentFractionsCid);
+    
+    // Add investor
+    if (!currentData.investors) {
+      currentData.investors = [];
+    }
+    
+    currentData.investors.push({
+      ...investor,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Update totals
+    const newTotal = BigInt(currentData.totalRaisedNativeWei || '0') + BigInt(investor.amountNativeWei);
+    currentData.totalRaisedNativeWei = newTotal.toString();
+    currentData.updatedAt = new Date().toISOString();
+    
+    // Pin updated fractions
+    const result = await this.uploadJson(currentData, `fractions_updated`, {
+      type: 'fractions',
+      version: Date.now().toString()
+    });
+    
+    return { cid: result.cid };
   }
 }
 
