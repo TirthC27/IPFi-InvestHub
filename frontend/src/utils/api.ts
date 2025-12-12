@@ -13,6 +13,7 @@ const apiClient = axios.create({
 export interface TeamMember {
   wallet: string;
   sharePercent: number;
+  shareBps?: number;
   name?: string;
 }
 
@@ -298,9 +299,32 @@ export const api = {
       return [];
     }
   },
-  getPost: async (tokenId: string): Promise<Post> => {
-    const response = await apiClient.get(`/mint/${tokenId}`);
-    return response.data?.tokenInfo || response.data || {};
+  getPost: async (postId: string): Promise<Post> => {
+    // First try to get from the posts list (Pinata-stored posts)
+    try {
+      const posts = await api.getPosts();
+      const post = posts.find(p => 
+        p.id === postId || 
+        p.tokenId === postId || 
+        p.fileCid === postId ||
+        p.metadataCid === postId
+      );
+      if (post) {
+        return post;
+      }
+    } catch (err) {
+      console.error('Error fetching posts list:', err);
+    }
+    
+    // Fallback to mint endpoint for on-chain tokens
+    try {
+      const response = await apiClient.get(`/mint/${postId}`);
+      const data = response.data?.tokenInfo || response.data || {};
+      return { fileCid: postId, ...data };
+    } catch (err) {
+      console.error('Error fetching from mint:', err);
+      return { fileCid: postId };
+    }
   },
   getUserPosts: async (wallet: string): Promise<Post[]> => {
     try {
@@ -360,12 +384,89 @@ export const api = {
   mintNFT,
   getTokenInfo,
   
-  // Invest
-  invest: async (data: { tokenId: string; amount: string; buyer: string }) => {
-    const response = await apiClient.post('/invest/buy', data);
+  // Invest - record simple direct IP transfer investment
+  invest: async (data: { tokenId: string; amount: string; buyer: string; txHash?: string }) => {
+    const response = await apiClient.post('/invest/record', data);
     return response.data;
   },
   getInvestmentDetails,
+  
+  // Investment (new tokenized investment system)
+  createInvestment: async (data: {
+    ownerWallet: string;
+    postCid: string;
+    assetName: string;
+    fractionBpsToSell: number;
+    fundingGoalNativeWei: string;
+    pricePerTokenWei: string;
+  }): Promise<{
+    fractionTokenAddress: string;
+    fractionSaleAddress: string;
+    fractionsCid: string;
+    updatedMetadataCid: string;
+    updatedPostsIndexCid: string;
+    txHash: string;
+  }> => {
+    const response = await apiClient.post('/investments/create', data);
+    return response.data;
+  },
+  
+  buyFractionsData: async (data: {
+    buyerWallet: string;
+    saleAddress: string;
+    amountTokens: number;
+  }): Promise<{
+    purchaseTxData: { to: string; value: string; data: string };
+    valueWei: string;
+    estimatedGas: string;
+  }> => {
+    const response = await apiClient.post('/investments/buy', data);
+    return response.data;
+  },
+  
+  getSaleInfo: async (saleAddress: string): Promise<{
+    fractionTokenAddress: string;
+    assetTokenId: number;
+    assetName: string;
+    pricePerTokenWei: string;
+    seller: string;
+    saleSupply: string;
+    tokensSold: string;
+    totalRaised: string;
+    saleActive: boolean;
+    fundingGoalWei: string;
+    remainingTokens: string;
+    investorCount: number;
+    fundingProgressBps: number;
+  }> => {
+    const response = await apiClient.get(`/investments/sale/${saleAddress}`);
+    return response.data?.data || response.data;
+  },
+  
+  getPostFractions: async (postCid: string) => {
+    const response = await apiClient.get(`/posts/${postCid}/fractions`);
+    return response.data?.data || response.data;
+  },
+  
+  getPostMetadata: async (postCid: string) => {
+    const response = await apiClient.get(`/posts/${postCid}/metadata`);
+    return response.data?.data || response.data;
+  },
+  
+  checkAssetName: async (assetName: string): Promise<{ unique: boolean; conflictingPostCid?: string }> => {
+    const response = await apiClient.get(`/investments/check-name/${encodeURIComponent(assetName)}`);
+    return response.data;
+  },
+  
+  generateAISummary: async (data: {
+    assetName: string;
+    description: string;
+    fractionBpsToSell: number;
+    fundingGoalNativeWei: string;
+  }) => {
+    const response = await apiClient.post('/investments/ai-summary', data);
+    return response.data;
+  },
   
   // Remix
   createRemix: async (data: { 
@@ -387,6 +488,179 @@ export const api = {
   getPendingWithdrawals,
   claimPending,
   getEarningsSummary,
+
+  // ======= New Asset Token System (10,000 tokens per asset) =======
+
+  // Create a new asset with 10,000 tokens (all minted to creator)
+  createAssetToken: async (data: {
+    assetName: string;
+    valuation: string; // In IP (e.g., "100")
+    creator: string;
+    postCid?: string;
+  }): Promise<{
+    assetId: number;
+    tokenAddress: string;
+    tokenSymbol: string;
+    tokenName: string;
+    totalSupply: string;
+    txHash: string;
+  }> => {
+    const response = await apiClient.post('/asset/create', data);
+    return response.data?.data || response.data;
+  },
+
+  // Check asset name availability
+  checkAssetTokenName: async (name: string): Promise<{
+    name: string;
+    available: boolean;
+    generatedSymbol: string;
+  }> => {
+    const response = await apiClient.get(`/asset/check-name/${encodeURIComponent(name)}`);
+    return response.data?.data || response.data;
+  },
+
+  // Get asset info by ID
+  getAssetTokenInfo: async (assetId: number): Promise<{
+    assetId: number;
+    tokenAddress: string;
+    assetName: string;
+    tokenSymbol: string;
+    creator: string;
+    totalSupply: string;
+    valuation: string;
+    pricePerToken: string;
+    totalInvested: string;
+    investorCount: number;
+    availableForSale: string;
+  } | null> => {
+    try {
+      const response = await apiClient.get(`/asset/${assetId}`);
+      return response.data?.data || response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // Get asset info by token address
+  getAssetByTokenAddress: async (tokenAddress: string) => {
+    try {
+      const response = await apiClient.get(`/asset/token/${tokenAddress}`);
+      return response.data?.data || response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // Prepare investment transaction (returns tx data for wallet to sign)
+  prepareAssetInvestment: async (data: {
+    assetId: number;
+    investor: string;
+    amountIP: string; // Amount in IP
+  }): Promise<{
+    txData: { to: string; data: string; value: string };
+    expectedTokens: string;
+    expectedOwnershipBps: number;
+    assetInfo: {
+      assetId: number;
+      assetName: string;
+      tokenSymbol: string;
+      creator: string;
+      valuation: string;
+      pricePerToken: string;
+      availableForSale: string;
+    };
+  }> => {
+    const response = await apiClient.post('/asset/invest/prepare', data);
+    return response.data?.data || response.data;
+  },
+
+  // Record investment after tx completes
+  recordAssetInvestment: async (data: {
+    assetId: number;
+    investor: string;
+    txHash: string;
+  }): Promise<{
+    tokensReceived: string;
+    ownershipBps: number;
+    ownershipPercent: string;
+    txHash: string;
+  }> => {
+    const response = await apiClient.post('/asset/invest/record', data);
+    return response.data?.data || response.data;
+  },
+
+  // Get user's investment portfolio (tokens they hold)
+  getUserTokenPortfolio: async (wallet: string): Promise<{
+    wallet: string;
+    totalAssets: number;
+    investments: {
+      assetId: number;
+      tokenAddress: string;
+      assetName: string;
+      tokenBalance: string;
+      investedAmount: string;
+      ownershipPercent: string;
+      ownershipBps: number;
+    }[];
+  }> => {
+    try {
+      const response = await apiClient.get(`/user/${wallet}/investments`);
+      return response.data?.data || { wallet, totalAssets: 0, investments: [] };
+    } catch {
+      return { wallet, totalAssets: 0, investments: [] };
+    }
+  },
+
+  // Get user's created assets
+  getUserCreatedAssets: async (wallet: string): Promise<{
+    wallet: string;
+    totalAssets: number;
+    assets: {
+      assetId: number;
+      tokenAddress: string;
+      assetName: string;
+      tokenSymbol: string;
+      creator: string;
+      totalSupply: string;
+      valuation: string;
+      pricePerToken: string;
+      totalInvested: string;
+      investorCount: number;
+      availableForSale: string;
+    }[];
+  }> => {
+    try {
+      const response = await apiClient.get(`/user/${wallet}/assets`);
+      return response.data?.data || { wallet, totalAssets: 0, assets: [] };
+    } catch {
+      return { wallet, totalAssets: 0, assets: [] };
+    }
+  },
+
+  // Get investor info for specific asset
+  getInvestorAssetInfo: async (assetId: number, wallet: string): Promise<{
+    balance: string;
+    invested: string;
+    ownershipBps: number;
+    ownershipPercent: string;
+  } | null> => {
+    try {
+      const response = await apiClient.get(`/asset/${assetId}/investor/${wallet}`);
+      return response.data?.data || response.data;
+    } catch {
+      return null;
+    }
+  },
+
+  // Get total assets count
+  getAssetCount: async (): Promise<number> => {
+    try {
+      const response = await apiClient.get('/asset/count');
+      return response.data?.data?.count || 0;
+    } catch {
+      return 0;
+    }
+  },
 };
 
 export default apiClient;

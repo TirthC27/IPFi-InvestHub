@@ -1,11 +1,11 @@
-import { http, createConfig } from 'wagmi';
-import { mainnet } from 'wagmi/chains';
+import { http } from 'wagmi';
+import { defineChain } from 'viem';
 import { getDefaultConfig } from '@rainbow-me/rainbowkit';
 
-// Define Story Protocol Aenaid Testnet
-const storyAenaid = {
+// Define Story Protocol Aenaid Testnet using viem's defineChain
+export const storyAenaid = defineChain({
   id: 1315,
-  name: 'Story IP Aenaid Testnet',
+  name: 'Story Aenaid Testnet',
   nativeCurrency: {
     decimals: 18,
     name: 'IP',
@@ -13,9 +13,6 @@ const storyAenaid = {
   },
   rpcUrls: {
     default: {
-      http: ['https://aeneid.storyrpc.io'],
-    },
-    public: {
       http: ['https://aeneid.storyrpc.io'],
     },
   },
@@ -26,22 +23,21 @@ const storyAenaid = {
     },
   },
   testnet: true,
-} as const;
+});
+
+// Get project ID from env or use a default
+const projectId = import.meta.env.VITE_WALLETCONNECT_PROJECT_ID || '99b743faf0c2a506af938f354c3bb254';
 
 // Create wagmi config with RainbowKit
 export const config = getDefaultConfig({
   appName: 'IPFi Platform',
-  projectId: '99b743faf0c2a506af938f354c3bb254', // Reown Project ID
-  chains: [storyAenaid, mainnet],
+  projectId,
+  chains: [storyAenaid],
   transports: {
     [storyAenaid.id]: http('https://aeneid.storyrpc.io'),
-    [mainnet.id]: http(),
   },
   ssr: false,
 });
-
-// Export chain for use in components
-export { storyAenaid };
 
 // Export wagmiConfig as alias for config
 export const wagmiConfig = config;

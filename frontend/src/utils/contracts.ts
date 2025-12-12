@@ -73,11 +73,48 @@ export async function getPaymentSplitterContract(address: string): Promise<ether
 
 /**
  * Format IP token value (Story Protocol native token)
+ * Handles various input formats: bigint, wei string, or already formatted string
  */
-export function formatIP(value: bigint | string, decimals: number = 4): string {
-  const formatted = ethers.formatEther(value);
-  const num = parseFloat(formatted);
-  return num.toFixed(decimals);
+export function formatIP(value: bigint | string | number, decimals: number = 4): string {
+  try {
+    // Handle null/undefined
+    if (value === null || value === undefined) {
+      return '0.0000';
+    }
+    
+    // If it's already a formatted decimal string (like "0.0" or "1.5")
+    if (typeof value === 'string') {
+      // Check if it's a decimal string (contains a dot or is a small number)
+      if (value.includes('.') || (parseFloat(value) < 1e10 && !value.startsWith('0x'))) {
+        const num = parseFloat(value);
+        if (isNaN(num)) return '0.0000';
+        return num.toFixed(decimals);
+      }
+      // Otherwise treat as wei string
+      try {
+        const formatted = ethers.formatEther(value);
+        return parseFloat(formatted).toFixed(decimals);
+      } catch {
+        // If parsing fails, try as regular number
+        const num = parseFloat(value);
+        if (isNaN(num)) return '0.0000';
+        return num.toFixed(decimals);
+      }
+    }
+    
+    // If it's a number
+    if (typeof value === 'number') {
+      return value.toFixed(decimals);
+    }
+    
+    // If it's a bigint (wei)
+    const formatted = ethers.formatEther(value);
+    const num = parseFloat(formatted);
+    return num.toFixed(decimals);
+  } catch (err) {
+    console.error('formatIP error:', err, 'value:', value);
+    return '0.0000';
+  }
 }
 
 // Alias for backwards compatibility

@@ -11,6 +11,11 @@ import { wagmiConfig } from './utils/wallet';
 import './styles/globals.css';
 import '@rainbow-me/rainbowkit/styles.css';
 
+// Disable WalletConnect analytics to avoid 403 errors
+if (typeof window !== 'undefined') {
+  localStorage.setItem('WALLETCONNECT_DISABLE_ANALYTICS', 'true');
+}
+
 const queryClient = new QueryClient();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
@@ -19,7 +24,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <QueryClientProvider client={queryClient}>
         <RainbowKitProvider
           theme={darkTheme({
-            accentColor: '#8b5cf6',
+            accentColor: '#f59e0b',
             accentColorForeground: 'white',
             borderRadius: 'large',
             fontStack: 'system',
@@ -41,7 +46,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
                 },
                 success: {
                   iconTheme: {
-                    primary: '#8b5cf6',
+                    primary: '#f59e0b',
                     secondary: '#fff',
                   },
                 },
