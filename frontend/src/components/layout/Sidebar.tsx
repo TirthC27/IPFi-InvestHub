@@ -1,118 +1,91 @@
-import { NavLink } from 'react-router-dom';
-import { 
-  Home, 
-  Upload, 
-  User, 
-  TrendingUp, 
-  GitBranch,
+import { Link, useLocation } from 'react-router-dom';
+import {
+  Home,
+  Heart,
+  TrendingUp,
+  Settings,
+  HelpCircle,
+  Film,
+  Music,
+  Image as ImageIcon,
+  Video,
+  Upload,
   Wallet,
-  Settings
 } from 'lucide-react';
-import { useAccount } from 'wagmi';
 
-interface SidebarProps {
-  className?: string;
-}
+export default function Sidebar() {
+  const location = useLocation();
 
-const navItems = [
-  { to: '/', label: 'Explore', icon: Home },
-  { to: '/upload', label: 'Create', icon: Upload },
-  { to: '/profile', label: 'My Profile', icon: User },
-];
+  const navItems = [
+    { icon: Home, label: 'Home', path: '/' },
+    { icon: Upload, label: 'Create Asset', path: '/upload', highlight: true },
+    { icon: Wallet, label: 'My Investments', path: '/investments' },
+    { icon: Heart, label: 'Favorites', path: '/favorites' },
+    { icon: Film, label: 'Movies', path: '/movies' },
+    { icon: Music, label: 'Music', path: '/music' },
+    { icon: ImageIcon, label: 'Pictures', path: '/pictures' },
+    { icon: Video, label: 'Reels', path: '/reels' },
+    { icon: TrendingUp, label: 'Trending', path: '/trending' },
+  ];
 
-const actionItems = [
-  { label: 'Trending', icon: TrendingUp, badge: 'Hot' },
-  { label: 'Remixes', icon: GitBranch },
-  { label: 'Investments', icon: Wallet },
-];
+  const bottomNavItems = [
+    { icon: Settings, label: 'Settings', path: '/settings' },
+    { icon: HelpCircle, label: 'Support', path: '/support' },
+  ];
 
-export default function Sidebar({ className = '' }: SidebarProps) {
-  const { address, isConnected } = useAccount();
+  const isActive = (path: string) => location.pathname === path;
 
   return (
-    <aside className={`glass-card rounded-2xl p-4 ${className}`}>
-      {/* Navigation */}
-      <nav className="space-y-2">
-        <p className="text-xs text-gray-500 uppercase tracking-wider px-3 mb-3">
-          Navigation
-        </p>
-        {navItems.map((item) => (
-          <NavLink
-            key={item.to}
-            to={item.to}
-            className={({ isActive }) =>
-              `flex items-center space-x-3 px-3 py-2 rounded-xl transition-all duration-200 ${
-                isActive
-                  ? 'bg-gradient-to-r from-neon-purple/20 to-neon-cyan/20 text-white border border-neon-purple/30'
-                  : 'text-gray-400 hover:text-white hover:bg-white/5'
-              }`
-            }
-          >
-            <item.icon className="w-5 h-5" />
-            <span>{item.label}</span>
-          </NavLink>
-        ))}
-      </nav>
-
-      {/* Divider */}
-      <div className="border-t border-white/10 my-4" />
-
-      {/* Quick Actions */}
-      <div className="space-y-2">
-        <p className="text-xs text-gray-500 uppercase tracking-wider px-3 mb-3">
-          Quick Actions
-        </p>
-        {actionItems.map((item) => (
-          <button
-            key={item.label}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-all duration-200"
-          >
-            <div className="flex items-center space-x-3">
-              <item.icon className="w-5 h-5" />
-              <span>{item.label}</span>
-            </div>
-            {item.badge && (
-              <span className="text-xs px-2 py-0.5 rounded-full bg-gradient-to-r from-neon-purple to-neon-cyan text-white">
-                {item.badge}
-              </span>
-            )}
-          </button>
-        ))}
+    <aside className="fixed left-0 top-0 h-screen w-64 bg-[#1a2634] border-r border-white/5 flex flex-col z-40">
+      {/* Logo */}
+      <div className="p-6 border-b border-white/5">
+        <Link to="/" className="flex items-center space-x-2">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#f59e0b] to-[#d97706] flex items-center justify-center">
+            <Film className="w-6 h-6 text-white" />
+          </div>
+          <span className="text-xl font-bold text-white">IPFi</span>
+        </Link>
       </div>
 
-      {/* Divider */}
-      <div className="border-t border-white/10 my-4" />
-
-      {/* Wallet Status */}
-      {isConnected ? (
-        <div className="glass-card rounded-xl p-3 bg-white/5">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-neon-purple to-neon-cyan flex items-center justify-center">
-              <User className="w-5 h-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-white truncate">
-                {address?.slice(0, 6)}...{address?.slice(-4)}
-              </p>
-              <p className="text-xs text-green-400 flex items-center">
-                <span className="w-1.5 h-1.5 rounded-full bg-green-400 mr-1" />
-                Connected
-              </p>
-            </div>
-          </div>
+      {/* Main Navigation */}
+      <nav className="flex-1 overflow-y-auto py-4">
+        <div className="px-3 space-y-1">
+          {navItems.map((item) => (
+            <Link
+              key={item.path}
+              to={item.path}
+              className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
+                item.highlight
+                  ? 'bg-gradient-to-r from-[#f59e0b] to-[#d97706] text-white shadow-lg hover:shadow-xl'
+                  : isActive(item.path)
+                  ? 'bg-white/10 text-white'
+                  : 'text-gray-400 hover:text-white hover:bg-white/5'
+              }`}
+            >
+              <item.icon className="w-5 h-5" />
+              <span className="text-sm font-medium">{item.label}</span>
+            </Link>
+          ))}
         </div>
-      ) : (
-        <div className="glass-card rounded-xl p-3 bg-white/5 text-center">
-          <Wallet className="w-8 h-8 text-gray-500 mx-auto mb-2" />
-          <p className="text-sm text-gray-400">Connect wallet to continue</p>
-        </div>
-      )}
+      </nav>
 
-      {/* Settings */}
-      <button className="w-full flex items-center space-x-3 px-3 py-2 rounded-xl text-gray-400 hover:text-white hover:bg-white/5 transition-all duration-200 mt-4">
-        <Settings className="w-5 h-5" />
-        <span>Settings</span>
-      </button>
+      {/* Bottom Navigation */}
+      <div className="border-t border-white/5 p-3">
+        {bottomNavItems.map((item) => (
+          <Link
+            key={item.path}
+            to={item.path}
+            className={`flex items-center space-x-3 px-3 py-2.5 rounded-lg transition-all duration-200 ${
+              isActive(item.path)
+                ? 'bg-white/10 text-white'
+                : 'text-gray-400 hover:text-white hover:bg-white/5'
+            }`}
+          >
+            <item.icon className="w-5 h-5" />
+            <span className="text-sm font-medium">{item.label}</span>
+          </Link>
+        ))}
+      </div>
     </aside>
   );
 }
