@@ -180,11 +180,20 @@ describe("IPFi Platform", function () {
       expect(fractionAddress).to.not.equal(ethers.ZeroAddress);
     });
 
-    it("Should create fraction token with defaults", async function () {
-      const tx = await fractionFactory.createFractionTokenWithDefaults(0, "Default Fraction", "DFRAC", creator.address, 2500);
-      await tx.wait();
-
-      expect(await fractionFactory.hasFractionToken(0)).to.be.true;
+    it("Should check if fraction token exists", async function () {
+      // Create a fraction token first
+      await fractionFactory.createFractionToken(
+        1,
+        "Check Test Fraction",
+        "CTFRAC",
+        creator.address,
+        ethers.parseEther("10000"),
+        ethers.parseEther("0.001"),
+        2000
+      );
+      
+      const hasToken = await fractionFactory.hasFractionToken(1);
+      expect(hasToken).to.be.true;
     });
   });
 

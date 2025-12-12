@@ -1,11 +1,12 @@
 {
-  "adminRegistry": "0xe39a3a5A12f788767064B993C00F364cC82a8Cf8",
-  "crewNFT": "0xF1269cd36fFD7605d971B09c7BcfFBf6F00640C3",
-  "paymentSplitterFactory": "0x7328bF56760b748AD59F946044Bf77AfDa7E0fdA",
-  "fractionFactory": "0x4434E73Ed2D3d582F782Dc375bFE68C7978FC5CA",
-  "remixLinker": "0x6AEEF4a413C61707AAFce352CB269A4a1945a1fa",
+  "adminRegistry": "0xf17CBb4b2Bf84bbE83a479f9bECaAd04CB51c33e",
+  "crewNFT": "0xb2139fce086A076d83A4107c56EC2af65B01c9eB",
+  "paymentSplitterFactory": "0xFC8DA25795065bd0612A058F507fA4bA7d78C0bE",
+  "fractionFactory": "0xD5d9C25f93C10bAEeD341C3bb3F3f0f5ea30F588",
+  "assetTokenFactory": "0x2B9CFDeECe39fB761653CAa53909cb01B95D0DeE",
+  "remixLinker": "0xDE494E25A8DF6eEab9A07D003A3b3dc77c318D02",
   "network": "aenaid",
   "chainId": 1315,
   "deployer": "0xae0e8E407B3502FF3c51869d20E0Bbb70F2d861B",
-  "timestamp": "2025-12-11T11:09:39.388Z"
+  "timestamp": "2025-12-12T09:36:39.336Z"
 }

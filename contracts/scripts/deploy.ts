@@ -7,6 +7,7 @@ interface DeployedContracts {
   crewNFT: string;
   paymentSplitterFactory: string;
   fractionFactory: string;
+  assetTokenFactory: string;
   remixLinker: string;
   network: string;
   chainId: number;
@@ -72,8 +73,16 @@ async function main() {
   await fractionFactory.setNFTContract(crewNFTAddress);
   console.log("   ✅ NFT contract set\n");
 
+  // Deploy AssetTokenFactory (New 10,000 token per asset system)
+  console.log("5️⃣  Deploying AssetTokenFactory...");
+  const AssetTokenFactory = await ethers.getContractFactory("AssetTokenFactory");
+  const assetTokenFactory = await AssetTokenFactory.deploy();
+  await assetTokenFactory.waitForDeployment();
+  const assetTokenFactoryAddress = await assetTokenFactory.getAddress();
+  console.log(`   ✅ AssetTokenFactory deployed to: ${assetTokenFactoryAddress}\n`);
+
   // Deploy RemixLinker
-  console.log("5️⃣  Deploying RemixLinker...");
+  console.log("6️⃣  Deploying RemixLinker...");
   const RemixLinker = await ethers.getContractFactory("RemixLinker");
   const remixLinker = await RemixLinker.deploy(crewNFTAddress);
   await remixLinker.waitForDeployment();
@@ -81,15 +90,16 @@ async function main() {
   console.log(`   ✅ RemixLinker deployed to: ${remixLinkerAddress}\n`);
 
   // Register contracts in AdminRegistry
-  console.log("6️⃣  Registering contracts in AdminRegistry...");
+  console.log("7️⃣  Registering contracts in AdminRegistry...");
   await adminRegistry.setRegisteredContract(crewNFTAddress, true);
   await adminRegistry.setRegisteredContract(paymentSplitterFactoryAddress, true);
   await adminRegistry.setRegisteredContract(fractionFactoryAddress, true);
+  await adminRegistry.setRegisteredContract(assetTokenFactoryAddress, true);
   await adminRegistry.setRegisteredContract(remixLinkerAddress, true);
   console.log("   ✅ All contracts registered\n");
 
   // Set authorized operators
-  console.log("7️⃣  Setting authorized operators...");
+  console.log("8️⃣  Setting authorized operators...");
   await adminRegistry.setOperator(deployer.address, true);
   console.log("   ✅ Deployer set as authorized operator\n");
 
@@ -99,6 +109,7 @@ async function main() {
     crewNFT: crewNFTAddress,
     paymentSplitterFactory: paymentSplitterFactoryAddress,
     fractionFactory: fractionFactoryAddress,
+    assetTokenFactory: assetTokenFactoryAddress,
     remixLinker: remixLinkerAddress,
     network: network.name,
     chainId: Number(network.chainId),
@@ -123,6 +134,7 @@ async function main() {
   console.log(`   CrewNFT:                ${crewNFTAddress}`);
   console.log(`   PaymentSplitterFactory: ${paymentSplitterFactoryAddress}`);
   console.log(`   FractionFactory:        ${fractionFactoryAddress}`);
+  console.log(`   AssetTokenFactory:      ${assetTokenFactoryAddress}`);
   console.log(`   RemixLinker:            ${remixLinkerAddress}`);
   console.log(`\n📁 Deployment saved to: ${deploymentFile}`);
   console.log("═══════════════════════════════════════════════════════════\n");

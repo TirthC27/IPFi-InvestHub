@@ -62,6 +62,8 @@ contract PaymentSplitter is ReentrancyGuard, Ownable {
     event PayeeAdded(address indexed wallet, uint256 shareBps, PayeeType payeeType);
     event PayeeShareUpdated(address indexed wallet, uint256 oldShare, uint256 newShare);
     event WithdrawalClaimed(address indexed wallet, uint256 amount);
+    event RevenueReceived(uint256 indexed tokenId, address indexed from, uint256 amount);
+    event PaymentReleased(uint256 indexed tokenId, address indexed recipient, uint256 amount);
     
     constructor(
         address _adminRegistry,
@@ -190,6 +192,23 @@ contract PaymentSplitter is ReentrancyGuard, Ownable {
         require(success, "Transfer failed");
         
         emit WithdrawalClaimed(msg.sender, amount);
+        emit PaymentReleased(tokenId, msg.sender, amount);
+    }
+    
+    /**
+     * @dev Release payment to specific payee (pull model)
+     */
+    function release(address payee) external nonReentrant {
+        uint256 amount = pendingWithdrawals[payee];
+        require(amount > 0, "No pending withdrawal for payee");
+        
+        pendingWithdrawals[payee] = 0;
+        
+        (bool success, ) = payee.call{value: amount}("");
+        require(success, "Transfer failed");
+        
+        emit WithdrawalClaimed(payee, amount);
+        emit PaymentReleased(tokenId, payee, amount);
     }
     
     /**
@@ -244,6 +263,7 @@ contract PaymentSplitter is ReentrancyGuard, Ownable {
     receive() external payable {
         totalRevenue += msg.value;
         emit PaymentReceived(msg.sender, msg.value);
+        emit RevenueReceived(tokenId, msg.sender, msg.value);
     }
     
     /**
@@ -252,5 +272,6 @@ contract PaymentSplitter is ReentrancyGuard, Ownable {
     fallback() external payable {
         totalRevenue += msg.value;
         emit PaymentReceived(msg.sender, msg.value);
+        emit RevenueReceived(tokenId, msg.sender, msg.value);
     }
 }

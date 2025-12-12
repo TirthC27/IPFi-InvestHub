@@ -3,17 +3,23 @@ pragma solidity ^0.8.20;
 
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Burnable.sol";
+import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 
 /**
  * @title FractionToken
  * @dev ERC20 token representing fractional ownership in an IP asset
- * Maps to Story Protocol's Royalty module concept
+ * Total supply is fixed at 1,000,000 tokens per asset for granularity
+ * 1 token = 0.0001% of the fractional share
+ * Includes EIP-2612 permit for gasless approvals
  */
-contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
-    // Token ID of the associated NFT
-    uint256 public tokenId;
+contract FractionToken is ERC20, ERC20Burnable, ERC20Permit, Ownable, ReentrancyGuard {
+    // Asset Token ID of the associated NFT
+    uint256 public assetTokenId;
+    
+    // Asset name for identification
+    string public assetName;
     
     // NFT contract address
     address public nftContract;
@@ -21,8 +27,8 @@ contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
     // Payment splitter address
     address public paymentSplitter;
     
-    // Total supply cap (in tokens)
-    uint256 public immutable maxSupply;
+    // Total supply - fixed at 1,000,000 for all assets
+    uint256 public constant TOTAL_SUPPLY = 1_000_000;
     
     // Price per token in wei
     uint256 public pricePerToken;
@@ -33,7 +39,7 @@ contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
     // Creator address (receives proceeds from initial sale)
     address public creator;
     
-    // Percentage of IP owned by fraction holders (in basis points)
+    // Percentage of IP revenue owned by fraction holders (in basis points)
     uint256 public fractionShareBps;
     
     // Total raised from sales
@@ -53,27 +59,32 @@ contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
     event DividendReceived(uint256 amount);
     event DividendClaimed(address indexed holder, uint256 amount);
     event CreatorWithdrawal(address indexed creator, uint256 amount);
+    event RevenueReceived(uint256 indexed assetTokenId, address indexed from, uint256 amount);
+    event ClaimReleased(uint256 indexed assetTokenId, address indexed holder, uint256 amount);
     
     constructor(
         string memory name,
         string memory symbol,
-        uint256 _tokenId,
+        uint256 _assetTokenId,
+        string memory _assetName,
         address _nftContract,
         address _creator,
-        uint256 _maxSupply,
         uint256 _pricePerToken,
         uint256 _fractionShareBps
-    ) ERC20(name, symbol) Ownable(msg.sender) {
+    ) ERC20(name, symbol) ERC20Permit(name) Ownable(msg.sender) {
         require(_creator != address(0), "Invalid creator");
-        require(_maxSupply > 0, "Max supply must be positive");
+        require(bytes(_assetName).length > 0, "Asset name required");
         require(_fractionShareBps <= 10000, "Share cannot exceed 100%");
         
-        tokenId = _tokenId;
+        assetTokenId = _assetTokenId;
+        assetName = _assetName;
         nftContract = _nftContract;
         creator = _creator;
-        maxSupply = _maxSupply;
         pricePerToken = _pricePerToken;
         fractionShareBps = _fractionShareBps;
+        
+        // Mint total supply to creator (will be transferred to FractionSale)
+        _mint(_creator, TOTAL_SUPPLY);
     }
     
     /**
@@ -102,18 +113,18 @@ contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
     }
     
     /**
-     * @dev Buy fraction tokens
+     * @dev Buy fraction tokens - DEPRECATED: Use FractionSale contract instead
      */
     function buyTokens(uint256 amount) external payable nonReentrant {
         require(salesActive, "Sales not active");
         require(amount > 0, "Amount must be positive");
-        require(totalSupply() + amount <= maxSupply, "Exceeds max supply");
         
         uint256 cost = amount * pricePerToken;
         require(msg.value >= cost, "Insufficient payment");
         
-        // Mint tokens to buyer
-        _mint(msg.sender, amount);
+        // Transfer tokens from creator to buyer
+        require(balanceOf(creator) >= amount, "Insufficient creator balance");
+        _transfer(creator, msg.sender, amount);
         totalRaised += cost;
         
         // Refund excess
@@ -126,7 +137,7 @@ contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
     }
     
     /**
-     * @dev Receive dividends from payment splitter
+     * @dev Receive dividends/revenue from payment splitter
      */
     function receiveDividend() external payable {
         require(msg.value > 0, "No dividend sent");
@@ -134,6 +145,7 @@ contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
         
         cumulativeDividendsPerToken += (msg.value * 1e18) / totalSupply();
         emit DividendReceived(msg.value);
+        emit RevenueReceived(assetTokenId, msg.sender, msg.value);
     }
     
     /**
@@ -152,6 +164,7 @@ contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
         require(success, "Transfer failed");
         
         emit DividendClaimed(msg.sender, owed);
+        emit ClaimReleased(assetTokenId, msg.sender, owed);
     }
     
     /**
@@ -185,27 +198,37 @@ contract FractionToken is ERC20, ERC20Burnable, Ownable, ReentrancyGuard {
      * @dev Get token info
      */
     function getTokenInfo() external view returns (
-        uint256 _tokenId,
+        uint256 _assetTokenId,
+        string memory _assetName,
         address _nftContract,
         address _creator,
-        uint256 _maxSupply,
-        uint256 _currentSupply,
+        uint256 _totalSupply,
         uint256 _pricePerToken,
         uint256 _fractionShareBps,
         bool _salesActive,
         uint256 _totalRaised
     ) {
         return (
-            tokenId,
+            assetTokenId,
+            assetName,
             nftContract,
             creator,
-            maxSupply,
-            totalSupply(),
+            TOTAL_SUPPLY,
             pricePerToken,
             fractionShareBps,
             salesActive,
             totalRaised
         );
+    }
+    
+    /**
+     * @dev Get asset info for external reference
+     */
+    function getAssetInfo() external view returns (
+        uint256 _assetTokenId,
+        string memory _assetName
+    ) {
+        return (assetTokenId, assetName);
     }
     
     /**
